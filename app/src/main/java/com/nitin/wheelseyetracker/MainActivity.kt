@@ -46,7 +46,10 @@ class MainActivity : Activity() {
             hint = "Paste WheelsEye tracking link"
             textSize = 14f
             setSingleLine(true)
-            setText(prefs.getString("url", "") ?: "")
+            val savedUrl = prefs.getString("url", null)?.takeIf { it.isNotBlank() }
+                ?: BuildConfig.DEFAULT_TRACKING_URL
+            setText(savedUrl)
+            if (savedUrl.isNotBlank()) prefs.edit().putString("url", savedUrl).apply()
             setPadding(12, 10, 12, 10)
             setBackgroundColor(Color.WHITE)
         }
