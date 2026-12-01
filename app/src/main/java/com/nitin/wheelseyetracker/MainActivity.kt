@@ -29,7 +29,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("tracker", MODE_PRIVATE) }
     private val refreshHandler = Handler(Looper.getMainLooper())
     private var pageLoaded = false
-    private val autoRefreshIntervalMs = 1_000L
+    private val autoRefreshIntervalMs = 30_000L
     private val autoRefresh = object : Runnable {
         override fun run() {
             if (!isFinishing && ::web.isInitialized && pageLoaded) {
