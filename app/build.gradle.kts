@@ -35,3 +35,5 @@ android {
 kotlin {
     jvmToolchain(17)
 }
+
+// Rebuild with refreshed WheelsEye artwork and WebView tracking updates.
