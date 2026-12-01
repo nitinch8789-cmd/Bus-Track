@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val trackingUrl = providers.environmentVariable("WHEELSEYE_TRACKING_URL").orElse("").get()
+val escapedTrackingUrl = trackingUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+
 android {
     namespace = "com.nitin.wheelseyetracker"
     compileSdk = 35
@@ -15,7 +18,14 @@ android {
         versionName = "1.0"
     }
 
-    // Keep Java and Kotlin bytecode targets aligned for Gradle validation.
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        buildConfigField("String", "DEFAULT_TRACKING_URL", "\"$escapedTrackingUrl\"")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
