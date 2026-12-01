@@ -70,7 +70,7 @@ class MainActivity : Activity() {
         root.addView(actions)
 
         val note = TextView(this).apply {
-            text = "Your tracking link stays on this device. Sign-in or an authorized WheelsEye link may be required."
+            text = "Tracking opens the official WheelsEye page. The page may use secure third-party map and sign-in services."
             textSize = 12f
             setTextColor(Color.DKGRAY)
             setPadding(2, 0, 2, 8)
@@ -85,11 +85,10 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return true
-                    val host = uri.host ?: return true
-                    if (uri.scheme == "https" && (host == "wheelseye.com" || host.endsWith(".wheelseye.com"))) {
-                        return false
-                    }
-                    Toast.makeText(this@MainActivity, "External link blocked for safety", Toast.LENGTH_SHORT).show()
+                    // WheelsEye can redirect to secure map, identity, or CDN providers.
+                    // Permit HTTPS navigation in the embedded browser; never permit cleartext HTTP.
+                    if (uri.scheme.equals("https", ignoreCase = true)) return false
+                    Toast.makeText(this@MainActivity, "Only secure HTTPS pages are allowed", Toast.LENGTH_SHORT).show()
                     return true
                 }
             }
