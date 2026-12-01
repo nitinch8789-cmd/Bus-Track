@@ -3,7 +3,6 @@ package com.nitin.wheelseyetracker
 import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
-import android.view.View
 import android.view.ViewGroup
 import android.view.Gravity
 import android.webkit.WebChromeClient
@@ -15,14 +14,12 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import android.content.Intent
 import android.net.Uri
 
 class MainActivity : Activity() {
     private lateinit var address: EditText
     private lateinit var web: WebView
     private val prefs by lazy { getSharedPreferences("tracker", MODE_PRIVATE) }
-    private val defaultUrl = "https://wheelseye.com/ui/track"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,7 +44,7 @@ class MainActivity : Activity() {
         address = EditText(this).apply {
             hint = "Paste WheelsEye tracking link"
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             setText(prefs.getString("url", "") ?: "")
             setPadding(12, 10, 12, 10)
             setBackgroundColor(Color.WHITE)
@@ -102,8 +99,7 @@ class MainActivity : Activity() {
         ))
         setContentView(root)
 
-        val saved = address.text.toString().trim()
-        if (saved.isNotEmpty()) loadTracking()
+        if (address.text.toString().trim().isNotEmpty()) loadTracking()
     }
 
     private fun loadTracking() {
@@ -119,6 +115,7 @@ class MainActivity : Activity() {
         web.loadUrl(link)
     }
 
+    @Deprecated("Deprecated in Android API; retained for compatibility")
     override fun onBackPressed() {
         if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
     }
