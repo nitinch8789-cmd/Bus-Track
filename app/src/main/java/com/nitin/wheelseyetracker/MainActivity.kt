@@ -2,6 +2,8 @@ package com.nitin.wheelseyetracker
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.graphics.Color
 import android.view.ViewGroup
 import android.view.Gravity
@@ -25,6 +27,19 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var status: TextView
     private val prefs by lazy { getSharedPreferences("tracker", MODE_PRIVATE) }
+    private val refreshHandler = Handler(Looper.getMainLooper())
+    private var pageLoaded = false
+    private val autoRefreshIntervalMs = 60_000L
+    private val autoRefresh = object : Runnable {
+        override fun run() {
+            if (!isFinishing && ::web.isInitialized && pageLoaded) {
+                status.text = "Updating vehicle location automatically…"
+                pageLoaded = false
+                web.reload()
+            }
+            refreshHandler.postDelayed(this, autoRefreshIntervalMs)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -150,12 +165,14 @@ class MainActivity : Activity() {
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                pageLoaded = false
                 status.text = "Connecting to WheelsEye…"
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 CookieManager.getInstance().flush()
-                status.text = "WheelsEye page opened. If vehicle data is missing, check link validity/access."
+                pageLoaded = true
+                status.text = "Tracking page loaded • Auto-refresh every 60 seconds"
             }
 
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
@@ -204,12 +221,24 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        refreshHandler.removeCallbacks(autoRefresh)
+        if (::web.isInitialized) refreshHandler.postDelayed(autoRefresh, autoRefreshIntervalMs)
+    }
+
+    override fun onPause() {
+        refreshHandler.removeCallbacks(autoRefresh)
+        super.onPause()
+    }
+
     @Deprecated("Deprecated in Android API; retained for compatibility")
     override fun onBackPressed() {
         if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
     }
 
     override fun onDestroy() {
+        refreshHandler.removeCallbacks(autoRefresh)
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }
