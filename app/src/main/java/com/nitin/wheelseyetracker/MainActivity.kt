@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import android.net.Uri
+import android.content.Intent
 
 class MainActivity : Activity() {
     private lateinit var address: EditText
@@ -70,7 +71,7 @@ class MainActivity : Activity() {
         root.addView(actions)
 
         val note = TextView(this).apply {
-            text = "Tracking opens the official WheelsEye page. The page may use secure third-party map and sign-in services."
+            text = "Official WheelsEye tracking page. Secure map and sign-in redirects are supported."
             textSize = 12f
             setTextColor(Color.DKGRAY)
             setPadding(2, 0, 2, 8)
@@ -81,14 +82,47 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = true
+            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return true
-                    // WheelsEye can redirect to secure map, identity, or CDN providers.
-                    // Permit HTTPS navigation in the embedded browser; never permit cleartext HTTP.
-                    if (uri.scheme.equals("https", ignoreCase = true)) return false
-                    Toast.makeText(this@MainActivity, "Only secure HTTPS pages are allowed", Toast.LENGTH_SHORT).show()
+                    val scheme = uri.scheme?.lowercase() ?: return true
+                    val host = uri.host?.lowercase().orEmpty()
+
+                    // Keep browser-internal documents and app-generated content in WebView.
+                    if (scheme in listOf("about", "data", "blob", "javascript")) return false
+
+                    // HTTPS navigation is allowed for WheelsEye, maps, identity and CDN providers.
+                    if (scheme == "https") return false
+
+                    // Allow HTTP only for explicitly trusted WheelsEye/Google map domains.
+                    val trustedHttp = listOf(
+                        "wheelseye.com", "google.com", "google.co.in",
+                        "googleapis.com", "gstatic.com", "googleusercontent.com"
+                    ).any { host == it || host.endsWith(".$it") }
+                    if (scheme == "http" && trustedHttp) return false
+
+                    // Open supported external app links (telephone, mail, geo, intent) outside WebView.
+                    if (scheme == "intent") {
+                        runCatching {
+                            val intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME)
+                            val fallback = intent.getStringExtra("browser_fallback_url")
+                            if (!fallback.isNullOrBlank() && Uri.parse(fallback).scheme == "https") {
+                                view?.loadUrl(fallback)
+                            } else {
+                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                startActivity(intent)
+                            }
+                        }
+                        return true
+                    }
+                    if (scheme in listOf("tel", "mailto", "geo")) {
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                        return true
+                    }
+
+                    Toast.makeText(this@MainActivity, "Blocked unsupported link type: $scheme", Toast.LENGTH_LONG).show()
                     return true
                 }
             }
